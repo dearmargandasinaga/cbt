@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBT — Computer Based Test</title>
+<style>
+  :root{
+    --bg:#eef2f7; --card:#ffffff; --ink:#0f172a; --muted:#64748b;
+    --brand:#2563eb; --brand-dark:#1d4ed8; --ok:#16a34a; --bad:#dc2626;
+    --line:#e2e8f0; --warn:#f59e0b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;cursor:pointer;border:none}
+  .card{background:var(--card);border-radius:16px;box-shadow:0 4px 24px rgba(15,23,42,.07);padding:24px}
+  .muted{color:var(--muted);font-size:14px}
+
+  /* ---------- BUTTONS ---------- */
+  .btn{padding:11px 20px;border-radius:10px;font-size:14px;font-weight:600;
+       background:#f1f5f9;color:#334155;transition:.15s}
+  .btn:hover:not(:disabled){background:#e2e8f0}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-dark)}
+  .btn.danger{background:#fee2e2;color:#b91c1c}
+  .btn.danger:hover{background:#fecaca}
+  .btn.ghost{background:#f8fafc;border:1px solid var(--line);color:#475569}
+  .btn.big{width:100%;padding:14px;font-size:15px}
+
+  /* ---------- START SCREEN ---------- */
+  .center{min-height:100vh;display:grid;place-items:center;padding:20px}
+  .start-card{width:100%;max-width:430px;text-align:center;padding:36px 32px}
+  .logo{font-size:46px;margin-bottom:8px}
+  .start-card h1{font-size:21px;margin-bottom:8px}
+  .start-card form{text-align:left;margin-top:22px;display:flex;flex-direction:column;gap:16px}
+  .start-card label{display:block;font-size:13px;font-weight:600;color:#475569;margin-bottom:6px}
+  .start-card input{
+    width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;
+    font-size:14px;outline:none;transition:.15s;font-family:inherit;
+  }
+  .start-card input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .hint{margin-top:18px;font-size:12px;color:var(--muted);background:#fffbeb;
+        padding:10px;border-radius:8px;border:1px solid #fde68a}
+
+  /* ---------- TOPBAR ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:16px;padding:12px 22px;
+    box-shadow:0 2px 12px rgba(15,23,42,.04);
+  }
+  .brand{font-weight:800;font-size:17px;color:var(--brand);letter-spacing:.5px}
+  .user{font-size:13px;font-weight:600;display:flex;flex-direction:column;line-height:1.3}
+  .user span{font-weight:400;color:var(--muted);font-size:12px}
+  .timer{
+    margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;font-size:19px;
+    background:#eff6ff;color:var(--brand);padding:7px 16px;border-radius:10px;
+    border:1px solid #bfdbfe;min-width:96px;text-align:center;
+  }
+  .timer.warn{background:#fef2f2;color:var(--bad);border-color:#fecaca;animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.6}}
+
+  /* ---------- EXAM LAYOUT ---------- */
+  .wrap{max-width:1120px;margin:0 auto;padding:22px;
+        display:grid;grid-template-columns:1fr 310px;gap:22px;align-items:start}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+
+  .qhead{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .badge{background:#eff6ff;color:var(--brand);font-size:11px;font-weight:700;
+         padding:5px 11px;border-radius:999px;letter-spacing:.4px;text-transform:uppercase}
+  .qnum{font-size:13px;color:var(--muted);font-weight:600;margin-left:auto}
+  .question{font-size:17px;line-height:1.6;font-weight:600;margin-bottom:20px}
+
+  .options{display:flex;flex-direction:column;gap:10px}
+  .option{
+    display:flex;align-items:center;gap:13px;text-align:left;width:100%;
+    padding:14px 16px;border-radius:12px;background:#fff;border:1.5px solid var(--line);
+    font-size:14.5px;color:#334155;transition:.15s;
+  }
+  .option:hover{border-color:#93c5fd;background:#f8fbff}
+  .option.selected{border-color:var(--brand);background:#eff6ff;color:var(--brand-dark);font-weight:600}
+  .letter{
+    flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;
+    background:#f1f5f9;font-size:13px;font-weight:700;color:#64748b;transition:.15s;
+  }
+  .option.selected .letter{background:var(--brand);color:#fff}
+
+  .actions{display:flex;align-items:center;gap:12px;margin-top:24px;flex-wrap:wrap}
+  .nav{margin-left:auto;display:flex;gap:10px}
+
+  /* ---------- SIDEBAR ---------- */
+  .side h3{font-size:14px;margin-bottom:14px;color:#475569}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .navbtn{
+    aspect-ratio:1;border-radius:9px;background:#f8fafc;border:1.5px solid var(--line);
+    font-size:13px;font-weight:700;color:#64748b;transition:.12s;display:grid;place-items:center;
+  }
+  .navbtn:hover{border-color:#93c5fd}
+  .navbtn.answered{background:#dcfce7;border-color:#86efac;color:#15803d}
+  .navbtn.flag{box-shadow:inset 0 -3px 0 var(--warn)}
+  .navbtn.active{outline:2px solid var(--brand);outline-offset:1px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0;font-size:11.5px;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .dot{width:12px;height:12px;border-radius:4px;background:#f8fafc;border:1.5px solid var(--line);display:inline-block}
+  .dot.answered{background:#dcfce7;border-color:#86efac}
+  .dot.flag{background:#fff;border-color:var(--line);box-shadow:inset 0 -3px 0 var(--warn)}
+  .progress{font-size:13px;color:#475569;margin-bottom:14px;
+            padding:10px;background:#f8fafc;border-radius:9px;text-align:center}
+  .side .btn.danger{width:100%}
+
+  /* ---------- MODAL ---------- */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(15,23,42,.5);display:grid;place-items:center;
+    z-index:50;padding:20px;backdrop-filter:blur(3px);animation:fade .2s;
+  }
+  @keyframes fade{from{opacity:0}}
+  .modal{background:#fff;border-radius:16px;padding:26px;max-width:400px;width:100%;
+         box-shadow:0 20px 60px rgba(0,0,0,.25);animation:pop .2s}
+  @keyframes pop{from{transform:scale(.94);opacity:0}}
+  .modal h3{font-size:17px;margin-bottom:10px}
+  .modal p{font-size:14px;color:var(--muted);line-height:1.55}
+  .modal-actions{display:flex;gap:10px;margin-top:22px;justify-content:flex-end}
+
+  /* ---------- RESULT ---------- */
+  .result-wrap{max-width:820px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:22px}
+  .result-top{text-align:center;padding:34px 26px}
+  .emoji{font-size:46px;margin-bottom:10px}
+  .result-top h2{font-size:21px;margin-bottom:6px}
+  .score-ring{width:158px;height:158px;border-radius:50%;display:grid;place-items:center;margin:22px auto}
+  .score-inner{
+    width:126px;height:126px;border-radius:50%;background:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;
+  }
+  .score-inner b{font-size:36px}
+  .score-inner small{color:var(--muted);font-size:12px;margin-top:4px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}
+  .stat{background:#f8fafc;border-radius:11px;padding:13px 6px}
+  .stat b{display:block;font-size:20px}
+  .stat span{font-size:11.5px;color:var(--muted)}
+  .stat .ok{color:var(--ok)} .stat .bad{color:var(--bad)}
+  .verdict{font-weight:800;font-size:15px;margin-bottom:20px}
+  .verdict.pass{color:var(--ok)} .verdict.fail{color:var(--bad)}
+  .verdict span{font-weight:500;font-size:12px}
+
+  .review h3{font-size:15px;margin-bottom:16px}
+  .rev-item{border:1.5px solid var(--line);border-radius:11px;padding:13px 15px;margin-bottom:10px}
+  .rev-item.ok{border-color:#86efac;background:#f0fdf4}
+  .rev-item.no{border-color:#fecaca;background:#fef2f2}
+  .rev-item.skip{border-color:#fde68a;background:#fffbeb}
+  .rev-head{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;font-weight:600;margin-bottom:8px}
+  .pill{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap;height:fit-content}
+  .rev-item.ok .pill{background:#dcfce7;color:#15803d}
+  .rev-item.no .pill{background:#fee2e2;color:#b91c1c}
+  .rev-item.skip .pill{background:#fef3c7;color:#b45309}
+  .rev-body{font-size:12.5px;color:#475569;display:flex;flex-direction:column;gap:4px}
+  .rev-body b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   1. BANK SOAL — silakan edit sesuai kebutuhan
+   ============================================================ */
+const QUESTIONS = [
+  { subject:"Matematika", q:"Hasil dari 12 × 15 adalah ...",
+    options:["170","180","190","200"], answer:1 },
+  { subject:"Matematika", q:"Jika 3x + 5 = 20, maka nilai x adalah ...",
+    options:["3","5","7","15"], answer:1 },
+  { subject:"Bahasa Indonesia", q:"Penulisan kata baku yang benar adalah ...",
+    options:["Apotik","Apotek","Aphotek","Apotiek"], answer:1 },
+  { subject:"IPA", q:"Planet yang paling dekat dengan Matahari adalah ...",
+    options:["Venus","Bumi","Merkurius","Mars"], answer:2 },
+  { subject:"IPS", q:"Proklamasi Kemerdekaan Indonesia dibacakan pada tanggal ...",
+    options:["17 Agustus 1945","18 Agustus 1945","1 Juni 1945","28 Oktober 1928"], answer:0 },
+  { subject:"Bahasa Inggris", q:"She ___ to school every day.",
+    options:["go","goes","going","gone"], answer:1 },
+  { subject:"Matematika", q:"Luas persegi dengan panjang sisi 7 cm adalah ...",
+    options:["28 cm²","42 cm²","49 cm²","56 cm²"], answer:2 },
+  { subject:"IPA", q:"Satuan SI untuk kuat arus listrik adalah ...",
+    options:["Volt","Watt","Ohm","Ampere"], answer:3 },
+  { subject:"Bahasa Indonesia", q:"Antonim dari kata \"tinggi\" adalah ...",
+    options:["Besar","Rendah","Panjang","Jauh"], answer:1 },
+  { subject:"Pancasila", q:"Sila ketiga Pancasila berbunyi ...",
+    options:["Ketuhanan Yang Maha Esa","Kemanusiaan yang Adil dan Beradab",
+             "Persatuan Indonesia","Keadilan Sosial bagi Seluruh Rakyat Indonesia"], answer:2 }
+];
+
+/* ============================================================
+   2. KONFIGURASI
+   ============================================================ */
+const STORAGE_KEY = "cbt_state_v1";
+const DURATION    = 60 * 60;   // durasi ujian dalam DETIK (60 menit)
+const KKM         = 70;        // nilai minimum kelulusan
+
+/* ============================================================
+   3. STATE & UTIL
+   ============================================================ */
+const app = document.getElementById("app");
+let state = null;
+let timerId = null;
+
+const esc = s => String(s).replace(/[&<>"']/g,
+  c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+function saveState(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
+}
+function loadState(){
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch(e){ return null; }
+}
+function computeRemaining(){
+  const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+  return Math.max(0, DURATION - elapsed);
+}
+
+/* ============================================================
+   4. HALAMAN AWAL (LOGIN)
+   ============================================================ */
+function renderStart(){
+  app.innerHTML = `
+    <div class="center">
+      <div class="card start-card">
+        <div class="logo">📝</div>
+        <h1>CBT — Computer Based Test - Uji coba </h1>
+        <p class="muted">Masukkan data Anda untuk memulai ujian.<br>Durasi: ${DURATION/60} menit · ${QUESTIONS.length} soal</p>
+        <form id="startForm" novalidate>
+          <div>
+            <label for="nama">Nama Lengkap</label>
+            <input id="nama" placeholder="Contoh: Budi Santoso" autocomplete="off" required>
+          </div>
+          <div>
+            <label for="nis">NIS / NIM</label>
+            <input id="nis" placeholder="Contoh: 2024001" autocomplete="off" required>
+          </div>
+          <button class="btn primary big" type="submit">Mulai Ujian</button>
+        </form>
+        <p class="hint">⚠️ Jangan menutup halaman saat ujian berlangsung. Jawaban tersimpan otomatis.</p>
+        <p class="hint">⚠️ login menggunakan akun berikut,username=Budi Santoso nis=2024001, atau backup akun lain, username=Ahmad Fauzi nis=231001</p>
+      </div>
+    </div>`;
+
+  document.getElementById("startForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const nama = document.getElementById("nama").value.trim();
+    const nis  = document.getElementById("nis").value.trim();
+    if (!nama || !nis){ alert("Nama dan NIS wajib diisi!"); return; }
+
+    state = {
+      nama, nis,
+      answers:{}, flags:{},
+      current:0,
+      startTime: Date.now(),
+      started:true, finished:false
+    };
+    saveState();
+    renderExam();
+    startTimer();
+  });
+}
+
+/* ============================================================
+   5. LAYAR UJIAN
+   ============================================================ */
+function navBtnHtml(i){
+  const cls = ["navbtn"];
+  if (state.answers[i] !== undefined) cls.push("answered");
+  if (state.flags[i]) cls.push("flag");
+  if (i === state.current) cls.push("active");
+  return `<button class="${cls.join(" ")}" data-nav="${i}">${i+1}</button>`;
+}
+
+function renderExam(){
+  const q = QUESTIONS[state.current];
+  const total = QUESTIONS.length;
+  const answered = Object.keys(state.answers).length;
+
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="brand">CBT</div>
+      <div class="user">${esc(state.nama)}<span>${esc(state.nis)}</span></div>
+      <div class="timer" id="timer">--:--</div>
+    </div>
+
+    <div class="wrap">
+      <main class="card">
+        <div class="qhead">
+          <span class="badge">${esc(q.subject)}</span>
+          <span class="qnum">Soal ${state.current + 1} dari ${total}</span>
+        </div>
+
+        <h2 class="question">${esc(q.q)}</h2>
+
+        <div class="options" id="options">
+          ${q.options.map((opt, i) => `
+            <button class="option ${state.answers[state.current] === i ? "selected" : ""}" data-i="${i}">
+              <span class="letter">${String.fromCharCode(65 + i)}</span>
+              <span class="text">${esc(opt)}</span>
+            </button>`).join("")}
+        </div>
+
+        <div class="actions">
+          <button class="btn ghost" id="flag">
+            ${state.flags[state.current] ? "⚑ Hapus Tanda" : "⚐ Tandai Soal"}
+          </button>
+          <div class="nav">
+            <button class="btn" id="prev" ${state.current === 0 ? "disabled" : ""}>← Sebelumnya</button>
+            <button class="btn primary" id="next" ${state.current === total - 1 ? "disabled" : ""}>Selanjutnya →</button>
+          </div>
+        </div>
+      </main>
+
+      <aside class="card side">
+        <h3>Navigasi Soal</h3>
+        <div class="grid" id="navgrid">
+          ${QUESTIONS.map((_, i) => navBtnHtml(i)).join("")}
+        </div>
+
+        <div class="legend">
+          <span><i class="dot answered"></i>Dijawab</span>
+          <span><i class="dot"></i>Kosong</span>
+          <span><i class="dot flag"></i>Ditandai</span>
+        </div>
+
+        <div class="progress">Terjawab: <b>${answered}</b> / ${total}</div>
+        <button class="btn danger" id="finish">Selesai &amp; Kumpulkan</button>
+      </aside>
+    </div>`;
+
+  bindExamEvents();
+  updateTimerDisplay();
+}
+
+function bindExamEvents(){
+  // Pilih jawaban
+  document.getElementById("options").addEventListener("click", e => {
+    const btn = e.target.closest(".option");
+    if (!btn) return;
+    selectOption(Number(btn.dataset.i));
+  });
+
+  // Navigasi nomor soal
+  document.getElementById("navgrid").addEventListener("click", e => {
+    const btn = e.target.closest("[data-nav]");
+    if (!btn) return;
+    goTo(Number(btn.dataset.nav));
+  });
+
+  document.getElementById("prev").onclick = () => goTo(state.current - 1);
+  document.getElementById("next").onclick = () => goTo(state.current + 1);
+
+  // Tandai soal
+  document.getElementById("flag").onclick = () => {
+    const i = state.current;
+    if (state.flags[i]) delete state.flags[i];
+    else state.flags[i] = true;
+    saveState();
+    renderExam();
+  };
+
+  // Selesai ujian
+  document.getElementById("finish").onclick = () => {
+    const kosong = QUESTIONS.length - Object.keys(state.answers).length;
+    const msg = kosong > 0
+      ? `Masih ada ${kosong} soal yang belum dijawab. Yakin ingin mengumpulkan?`
+      : "Semua soal sudah dijawab. Yakin ingin mengumpulkan jawaban?";
+    showConfirm("Kumpulkan Jawaban?", msg, () => finishExam(false));
+  };
+}
+
+function selectOption(i){
+  state.answers[state.current] = i;
+  saveState();
+
+  // Update tampilan opsi tanpa re-render penuh
+  document.querySelectorAll("#options .option").forEach((el, idx) => {
+    el.classList.toggle("selected", idx === i);
+  });
+  updateNav();
+}
+
+function updateNav(){
+  document.getElementById("navgrid").innerHTML =
+    QUESTIONS.map((_, i) => navBtnHtml(i)).join("");
+  const answered = Object.keys(state.answers).length;
+  document.querySelector(".progress b").textContent = answered;
+}
+
+function goTo(index){
+  if (index < 0 || index >= QUESTIONS.length) return;
+  state.current = index;
+  saveState();
+  renderExam();
+  window.scrollTo({ top:0, behavior:"smooth" });
+}
+
+/* ============================================================
+   6. TIMER
+   ============================================================ */
+function startTimer(){
+  clearInterval(timerId);
+  tick();
+  timerId = setInterval(tick, 1000);
+}
+
+function tick(){
+  if (!state || !state.started || state.finished) return;
+  state.remaining = computeRemaining();
+
+  if (state.remaining <= 0){
+    finishExam(true);
+    return;
+  }
+  updateTimerDisplay();
+  saveState();
+}
+
+function updateTimerDisplay(){
+  const el = document.getElementById("timer");
+  if (!el) return;
+  const m = Math.floor(state.remaining / 60);
+  const s = state.remaining % 60;
+  el.textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+  el.classList.toggle("warn", state.remaining <= 300); // merah di 5 menit terakhir
+}
+
+/* ============================================================
+   7. MODAL KONFIRMASI
+   ============================================================ */
+function showConfirm(title, text, onYes){
+  const m = document.createElement("div");
+  m.className = "modal-overlay";
+  m.innerHTML = `
+    <div class="modal">
+      <h3>${esc(title)}</h3>
+      <p>${esc(text)}</p>
+      <div class="modal-actions">
+        <button class="btn ghost" data-no>Batal</button>
+        <button class="btn danger" data-yes>Ya, Kumpulkan</button>
+      </div>
+    </div>`;
+  document.body.appendChild(m);
+
+  m.querySelector("[data-no]").onclick  = () => m.remove();
+  m.querySelector("[data-yes]").onclick = () => { m.remove(); onYes(); };
+  m.addEventListener("click", e => { if (e.target === m) m.remove(); });
+}
+
+/* ============================================================
+   8. SELESAI & HASIL
+   ============================================================ */
+function finishExam(autoSubmit){
+  state.finished = true;
+  state.autoSubmit = !!autoSubmit;
+  state.remaining = Math.max(0, computeRemaining());
+
+  const correct = QUESTIONS.reduce(
+    (n, q, i) => n + (state.answers[i] === q.answer ? 1 : 0), 0
+  );
+  state.correct = correct;
+  state.score = Math.round((correct / QUESTIONS.length) * 100);
+
+  clearInterval(timerId);
+  saveState();
+  renderResult();
+  window.scrollTo(0, 0);
+}
+
+function renderResult(){
+  const total      = QUESTIONS.length;
+  const correct    = state.correct ?? 0;
+  const answered   = Object.keys(state.answers).length;
+  const unanswered = total - answered;
+  const wrong      = answered - correct;
+  const score      = state.score ?? 0;
+  const lulus      = score >= KKM;
+  const ringColor  = lulus ? "#16a34a" : "#2563eb";
+
+  app.innerHTML = `
+    <div class="result-wrap">
+      <div class="card result-top">
+        <div class="emoji">${lulus ? "🎉" : "📋"}</div>
+        <h2>${state.autoSubmit ? "Waktu Habis — Ujian Dikumpulkan" : "Ujian Selesai"}</h2>
+        <p class="muted">${esc(state.nama)} · ${esc(state.nis)}</p>
+
+        <div class="score-ring" style="background:conic-gradient(${ringColor} ${score}%, #e2e8f0 0)">
+          <div class="score-inner"><b>${score}</b><small>/ 100</small></div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b class="ok">${correct}</b><span>Benar</span></div>
+          <div class="stat"><b class="bad">${wrong}</b><span>Salah</span></div>
+          <div class="stat"><b>${unanswered}</b><span>Kosong</span></div>
+          <div class="stat"><b>${total}</b><span>Total Soal</span></div>
+        </div>
+
+        <div class="verdict ${lulus ? "pass" : "fail"}">
+          ${lulus ? "✅ LULUS" : "❌ BELUM LULUS"} <span>(KKM ${KKM})</span>
+        </div>
+
+        <button class="btn primary" id="again">Ulangi Ujian</button>
+      </div>
+
+      <div class="card review">
+        <h3>Pembahasan Jawaban</h3>
+        ${QUESTIONS.map((q, i) => {
+          const user = state.answers[i];
+          const ok   = user === q.answer;
+          const cls  = ok ? "ok" : (user === undefined ? "skip" : "no");
+          const pill = ok ? "Benar" : (user === undefined ? "Kosong" : "Salah");
+          return `
+            <div class="rev-item ${cls}">
+              <div class="rev-head">
+                <span>${i + 1}. ${esc(q.q)}</span>
+                <span class="pill">${pill}</span>
+              </div>
+              <div class="rev-body">
+                <div>Jawaban Anda: <b>${user === undefined ? "—" : esc(q.options[user])}</b></div>
+                ${!ok ? `<div>Jawaban benar: <b>${esc(q.options[q.answer])}</b></div>` : ""}
+              </div>
+            </div>`;
+        }).join("")}
+      </div>
+    </div>`;
+
+  document.getElementById("again").onclick = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  };
+}
+
+/* ============================================================
+   9. INISIALISASI
+   ============================================================ */
+function init(){
+  const saved = loadState();
+
+  if (saved && saved.started && !saved.finished){
+    // Lanjutkan ujian yang tertunda (misal halaman ter-refresh)
+    state = saved;
+    state.remaining = computeRemaining();
+    if (state.remaining <= 0){ finishExam(true); return; }
+    renderExam();
+    startTimer();
+  } else if (saved && saved.finished){
+    state = saved;
+    renderResult();
+  } else {
+    renderStart();
+  }
+}
+
+// Cegah halaman tertutup saat ujian berlangsung
+window.addEventListener("beforeunload", e => {
+  if (state && state.started && !state.finished){
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+
+init();
+</script>
+</body>
+</html>
